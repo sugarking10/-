@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>교실 방탈출 프로젝트</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #090e1a;
+      --card-dark: #111827;
+      --accent-amber: #f59e0b;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: var(--bg-dark);
+      color: #f8fafc;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(245, 158, 11, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.07) 0%, transparent 40%),
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.18);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-8px); }
+      30% { transform: translateX(8px); }
+      45% { transform: translateX(-6px); }
+      60% { transform: translateX(6px); }
+      75% { transform: translateX(-3px); }
+      90% { transform: translateX(3px); }
+    }
+    .animate-shake {
+      animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-in-up {
+      animation: fadeInUp 0.45s ease-out forwards;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(16, 185, 129, 0.35); }
+      50% { box-shadow: 0 0 34px rgba(16, 185, 129, 0.7); }
+    }
+    .animate-success-glow {
+      animation: pulseGlow 1.5s infinite;
+    }
+
+    @keyframes tacticalPulse {
+      0%, 100% { box-shadow: 0 0 24px rgba(34, 211, 238, 0.25), inset 0 0 20px rgba(34, 211, 238, 0.08); }
+      50% { box-shadow: 0 0 42px rgba(245, 158, 11, 0.35), inset 0 0 28px rgba(245, 158, 11, 0.14); }
+    }
+    .tactical-clear-card {
+      background: linear-gradient(145deg, rgba(2, 6, 23, 0.96), rgba(15, 23, 42, 0.94));
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      animation: tacticalPulse 2.2s infinite;
+    }
+    @keyframes stampSlam {
+      0% { transform: scale(1.65); opacity: 0; letter-spacing: 0.35em; }
+      60% { transform: scale(0.96); opacity: 1; letter-spacing: 0.12em; }
+      100% { transform: scale(1); opacity: 1; letter-spacing: 0.16em; }
+    }
+    .animate-stamp {
+      animation: stampSlam 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes vignetteFlash {
+      0% { opacity: 0; }
+      25% { opacity: 0.85; }
+      100% { opacity: 0; }
+    }
+    .animate-vignette-flash {
+      animation: vignetteFlash 0.9s ease-out forwards;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(3deg); }
+    }
+    .bg-deco-float {
+      animation: floatSlow 6s ease-in-out infinite;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- Dramatic Vignette Flash Overlay -->
+  <div id="vignette-overlay" class="pointer-events-none fixed inset-0 z-50 opacity-0 bg-[radial-gradient(circle,transparent_30%,rgba(2,6,23,0.92)_100%)]"></div>
+
+  <!-- Top HUD (hidden on start screen) -->
+  <header id="hud" class="hidden sticky top-0 z-40 w-full bg-slate-950/85 backdrop-blur-md border-b border-amber-500/20 px-4 py-3">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Progress -->
+      <div class="flex items-center gap-3 min-w-[140px]">
+        <div class="flex flex-col">
+          <div class="flex items-center gap-2 text-xs font-bold tracking-wider text-amber-400 uppercase">
+            <span>STAGE</span>
+            <span id="hud-stage-text" class="text-white">1 / 7</span>
+          </div>
+          <div class="w-28 sm:w-40 h-2 bg-slate-800 rounded-full overflow-hidden mt-1 border border-slate-700">
+            <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-500" style="width: 14.28%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timer & Chances & Mute -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Timer -->
+        <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5 text-sm font-mono text-slate-200">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+          </svg>
+          <span id="hud-timer">00:00</span>
+        </div>
+
+        <!-- Chances -->
+        <div id="hud-chances-badge" class="flex items-center gap-1.5 bg-slate-900/90 border border-amber-500/40 rounded-xl px-3 py-1.5 text-sm font-bold text-amber-300 transition-colors">
+          <svg class="w-4 h-4 text-rose-400" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/>
+          </svg>
+          <span>기회</span>
+          <span id="hud-chances" class="text-white text-base">15</span>
+          <span class="text-xs text-slate-400">회</span>
+        </div>
+
+        <!-- Sound Toggle -->
+        <button id="sound-toggle" type="button" aria-label="소리 켜기/끄기" class="p-2 rounded-xl bg-slate-900/90 border border-slate-700 hover:border-amber-400/60 text-slate-200 transition">
+          <svg id="sound-on-icon" class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+          <svg id="sound-off-icon" class="w-5 h-5 text-slate-500 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <!-- START SCREEN -->
+    <section id="start-screen" class="relative overflow-hidden w-full max-w-2xl glass-card rounded-3xl p-8 sm:p-12 text-center animate-fade-in-up">
+      <!-- Background Image Layer (시작 화면 배경 이미지) -->
+      <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <img
+          src="스크린샷 2026-12-22 092503.jpg"
+          alt="미스터리 교실 배경"
+          class="w-full h-full object-cover opacity-35 scale-105"
+          onerror="this.style.display='none'"
+        />
+        <div class="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/55 to-slate-950/85"></div>
+      </div>
+
+      <!-- Background Decorative SVGs -->
+      <div class="pointer-events-none absolute inset-0 overflow-hidden opacity-10">
+        <!-- Key icon top-left -->
+        <svg class="bg-deco-float absolute -top-4 -left-4 w-32 h-32 text-amber-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/>
+        </svg>
+        <!-- Lock icon bottom-right -->
+        <svg class="bg-deco-float absolute -bottom-6 -right-4 w-36 h-36 text-sky-400" style="animation-delay: -2s;" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+        </svg>
+        <!-- Magnifying glass center-right -->
+        <svg class="bg-deco-float absolute top-1/3 right-4 w-20 h-20 text-amber-300" style="animation-delay: -4s;" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+        </svg>
+      </div>
+
+      <div class="relative z-10">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold tracking-widest uppercase mb-6">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          MYSTERY CLASSROOM ESCAPE
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white mb-4">
+          교실 방탈출 <span class="text-amber-400">프로젝트</span>
+        </h1>
+        <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-8">
+          잠겨버린 7개의 교실 문을 열기 위해 숨겨진 추리 암호를 모두 해독하세요.<br class="hidden sm:block" />
+          당신의 관찰력과 논리력만이 탈출의 열쇠입니다.
+        </p>
+
+        <!-- Rules Box -->
+        <div class="bg-slate-900/75 border border-slate-700/80 rounded-2xl p-5 sm:p-6 text-left mb-8 space-y-3">
+          <div class="flex items-start gap-3">
+            <div class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 font-bold text-sm">1</div>
+            <p class="text-sm sm:text-base text-slate-200">총 <strong class="text-white">7개의 문제</strong>를 풀어 교실을 탈출하세요!</p>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="w-7 h-7 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0 font-bold text-sm">2</div>
+            <p class="text-sm sm:text-base text-slate-200">기본 기회: <strong class="text-amber-300">15회</strong> (오답 제출 시 <strong class="text-rose-400">1회 차감</strong>)</p>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 font-bold text-sm">3</div>
+            <p class="text-sm sm:text-base text-slate-200">힌트 사용 시 기회 <strong class="text-rose-400">2회 차감</strong> (1단계: <strong class="text-sky-300">3분 후</strong> / 2단계: 1단계 사용 <strong class="text-sky-300">2분 후</strong>)</p>
+          </div>
+        </div>
+
+        <button id="start-btn" type="button" class="w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 text-slate-950 font-black text-lg shadow-lg shadow-amber-500/25 hover:brightness-110 active:scale-[0.98] transition cursor-pointer">
+          탈출 시작하기
+        </button>
+
+        <!-- 학생 QR코드 참여 버튼 -->
+        <div class="mt-4">
+          <button id="open-qr-btn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-600/80 hover:border-amber-400/70 text-slate-200 hover:text-amber-300 text-sm font-semibold transition cursor-pointer">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z"/>
+            </svg>
+            <span>QR코드로 학생 초대 (로그인 불필요)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- QR SHARE MODAL -->
+    <div id="qr-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+      <div class="w-full max-w-md glass-card rounded-3xl p-6 sm:p-8 text-center border border-amber-400/35 relative animate-fade-in-up">
+        <button id="close-qr-btn" type="button" aria-label="닫기" class="absolute top-4 right-4 p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold mb-3">
+          구글 계정 없이 바로 참여 가능
+        </div>
+        <h3 class="text-xl sm:text-2xl font-black text-white mb-2">학생 참여 QR코드</h3>
+        <p class="text-slate-300 text-xs sm:text-sm mb-5">
+          스마트폰 카메라로 아래 QR코드를 스캔하면<br />로그인 없이 즉시 방탈출 게임에 접속할 수 있습니다.
+        </p>
+
+        <div class="inline-block bg-white p-4 rounded-2xl shadow-lg mb-4">
+          <div id="qr-container" class="w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center"></div>
+        </div>
+
+        <!-- 로컬/미리보기 주소 경고 문구 -->
+        <div id="qr-warning-msg" class="hidden mb-4 rounded-xl bg-amber-950/80 border border-amber-400/50 p-3 text-left text-xs text-amber-200 leading-relaxed">
+          ⚠️ <strong>주의:</strong> 현재 주소는 미리보기/로컬 주소라 스마트폰에서 접속할 수 없습니다.<br />
+          파일을 <strong>Vercel·Netlify·GitHub Pages</strong> 등에 배포한 뒤, 생성된 <strong>https://...</strong> 주소를 아래 칸에 입력해 주세요.
+        </div>
+
+        <div class="text-left space-y-2 mb-4">
+          <label for="qr-url-input" class="block text-xs font-semibold text-slate-400">접속 주소 (배포 URL 입력)</label>
+          <div class="flex gap-2">
+            <input
+              id="qr-url-input"
+              type="text"
+              placeholder="https://example.vercel.app"
+              class="flex-1 min-w-0 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500"
+            />
+            <button id="copy-qr-url-btn" type="button" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer shrink-0">
+              복사
+            </button>
+          </div>
+          <p id="qr-copy-msg" class="hidden text-xs text-emerald-400 font-semibold">주소가 복사되었습니다!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <section id="game-screen" class="hidden w-full max-w-3xl glass-card rounded-3xl p-6 sm:p-10 animate-fade-in-up">
+      <!-- Stage Header -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-5 border-b border-slate-700/70 mb-6">
+        <div>
+          <span id="stage-badge" class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold mb-2">
+            STAGE 1
+          </span>
+          <h2 id="stage-title" class="text-2xl sm:text-3xl font-black text-white">1교시: 시간의 암호</h2>
+        </div>
+      </div>
+
+      <!-- Prompt -->
+      <div id="stage-prompt" class="text-slate-100 text-base sm:text-lg leading-relaxed whitespace-pre-line font-medium mb-6"></div>
+
+      <!-- Visual Puzzle Card Container -->
+      <div id="stage-visual" class="mb-7 hidden"></div>
+
+      <!-- 2-Stage Hint Reveal Box -->
+      <div id="hint-box" class="hidden mb-6 space-y-3">
+        <div id="hint-1-card" class="hidden rounded-2xl bg-sky-950/60 border border-sky-400/40 p-4 text-sky-100">
+          <div class="flex items-center gap-2 text-sky-300 font-bold text-sm mb-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a7 7 0 00-4 12.74V17a1 1 0 001 1h6a1 1 0 001-1v-2.26A7 7 0 0012 2z"/>
+            </svg>
+            <span>1단계 힌트 (최소 단서)</span>
+          </div>
+          <p id="hint-1-text" class="text-sm sm:text-base leading-relaxed"></p>
+        </div>
+
+        <div id="hint-2-card" class="hidden rounded-2xl bg-indigo-950/65 border border-indigo-400/45 p-4 text-indigo-100">
+          <div class="flex items-center gap-2 text-indigo-300 font-bold text-sm mb-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.73-3L13.73 4a2 2 0 00-3.46 0L3.27 16A2 2 0 005 19z"/>
+            </svg>
+            <span>2단계 힌트 (구체적 단서)</span>
+          </div>
+          <p id="hint-2-text" class="text-sm sm:text-base leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- Hint Confirmation Modal (inline, no alert/confirm) -->
+      <div id="hint-confirm-box" class="hidden mb-6 rounded-2xl bg-amber-950/70 border border-amber-400/50 p-4 text-amber-100">
+        <p class="text-sm sm:text-base font-medium mb-3">
+          ⚠️ <span id="hint-confirm-msg">힌트를 확인하면 정답 작성 기회가 2회 차감됩니다. 계속할까요?</span>
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <button id="hint-confirm-yes" type="button" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm hover:bg-amber-400 transition">
+            네, 힌트 보기 (-2회)
+          </button>
+          <button id="hint-confirm-no" type="button" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-semibold text-sm hover:bg-slate-700 transition">
+            취소
+          </button>
+        </div>
+      </div>
+
+      <!-- Answer Input Area -->
+      <div id="answer-area">
+        <div id="input-wrapper" class="flex flex-col sm:flex-row gap-3 mb-4">
+          <input
+            id="answer-input"
+            type="text"
+            autocomplete="off"
+            placeholder="정답을 입력하세요"
+            class="flex-1 rounded-2xl bg-slate-900/90 border-2 border-slate-700 focus:border-amber-400 focus:outline-none px-5 py-3.5 text-white text-base sm:text-lg font-semibold placeholder-slate-500 transition"
+          />
+          <button
+            id="submit-btn"
+            type="button"
+            class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-base shadow-lg shadow-amber-500/20 hover:brightness-110 active:scale-[0.98] transition cursor-pointer shrink-0"
+          >
+            정답 제출
+          </button>
+        </div>
+
+        <!-- Feedback Message -->
+        <p id="feedback-msg" class="hidden text-sm sm:text-base font-bold mb-4"></p>
+
+        <!-- Hint Buttons (2-Stage) -->
+        <div class="flex flex-wrap justify-end gap-2.5">
+          <button
+            id="hint-1-btn"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800/90 border border-slate-600 hover:border-sky-400/70 text-sky-300 text-sm font-semibold transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+            </svg>
+            <span id="hint-1-btn-label">1단계 힌트 보기 (-2회)</span>
+          </button>
+
+          <button
+            id="hint-2-btn"
+            type="button"
+            class="hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800/90 border border-indigo-500/50 hover:border-indigo-400 text-indigo-300 text-sm font-semibold transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.73-3L13.73 4a2 2 0 00-3.46 0L3.27 16A2 2 0 005 19z"/>
+            </svg>
+            <span id="hint-2-btn-label">2단계 힌트 보기 (-2회)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dramatic Stage Clear Card -->
+      <div id="clear-card" class="hidden tactical-clear-card rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-amber-400 to-rose-500"></div>
+        <div id="clear-sector-label" class="text-xs font-mono font-bold tracking-[0.28em] text-cyan-400 uppercase mb-2">
+          SECTOR 01 UNLOCKED
+        </div>
+        <h3 class="animate-stamp text-2xl sm:text-4xl font-black text-amber-400 tracking-[0.16em] uppercase mb-3">
+          MISSION CLEARED
+        </h3>
+        <div class="h-px w-24 mx-auto bg-gradient-to-r from-transparent via-cyan-400/70 to-transparent mb-4"></div>
+        <p id="clear-explanation" class="text-slate-200 text-sm sm:text-base leading-relaxed mb-6"></p>
+        <button
+          id="next-stage-btn"
+          type="button"
+          class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-400 hover:brightness-110 text-slate-950 font-black text-sm sm:text-base tracking-wider uppercase shadow-lg shadow-cyan-500/25 transition cursor-pointer"
+        >
+          다음 구역으로 진입
+        </button>
+      </div>
+    </section>
+
+    <!-- GAME OVER SCREEN -->
+    <section id="gameover-screen" class="hidden w-full max-w-xl glass-card rounded-3xl p-8 sm:p-12 text-center border-rose-500/40 animate-fade-in-up">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-400 mb-4">
+        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+      </div>
+      <div class="text-xs font-mono font-bold tracking-[0.3em] uppercase text-rose-400 mb-2">ACCESS DENIED</div>
+      <h2 class="text-3xl sm:text-4xl font-black text-rose-400 tracking-wider mb-3">MISSION FAILED</h2>
+      <p class="text-slate-300 text-sm sm:text-base mb-8">
+        모든 기회를 소진하여 탈출에 실패했습니다.<br />다시 도전해 보세요!
+      </p>
+      <button id="restart-gameover-btn" type="button" class="w-full sm:w-auto px-9 py-4 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 text-slate-950 font-black text-base shadow-lg shadow-rose-500/25 hover:brightness-110 transition cursor-pointer">
+        처음부터 다시 하기
+      </button>
+    </section>
+
+    <!-- VICTORY SCREEN -->
+    <section id="victory-screen" class="hidden relative overflow-hidden w-full max-w-xl glass-card rounded-3xl p-8 sm:p-12 text-center border-cyan-400/50 animate-fade-in-up tactical-clear-card">
+      <!-- Background Image Layer (최종 탈출 화면 배경 이미지) -->
+      <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <img
+          src="스크린샷 2026-12-22 092519.jpg"
+          alt="퍼즐 방 배경"
+          class="w-full h-full object-cover opacity-30 scale-105"
+          onerror="this.style.display='none'"
+        />
+        <div class="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/60 to-slate-950/85"></div>
+      </div>
+
+      <!-- Background Decorative SVGs -->
+      <div class="pointer-events-none absolute inset-0 overflow-hidden opacity-15">
+        <!-- Unlocked Padlock top-left -->
+        <svg class="bg-deco-float absolute -top-4 -left-4 w-28 h-28 text-cyan-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+        </svg>
+        <!-- Trophy/Sparkle bottom-right -->
+        <svg class="bg-deco-float absolute -bottom-4 -right-4 w-32 h-32 text-amber-300" style="animation-delay: -1.5s;" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/>
+        </svg>
+        <!-- Clock icon top-right -->
+        <svg class="bg-deco-float absolute top-6 right-8 w-16 h-16 text-sky-300" style="animation-delay: -3s;" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </div>
+
+      <div class="relative z-10">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 mb-4">
+          <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8M12 17v4M7 4h10l1 5a6 6 0 11-12 0l1-5z"/>
+          </svg>
+        </div>
+        <div class="text-xs font-mono font-bold tracking-[0.3em] uppercase text-cyan-400 mb-2">ALL SECTORS UNLOCKED</div>
+        <h2 class="text-3xl sm:text-4xl font-black text-amber-400 tracking-wider mb-3">MISSION COMPLETE</h2>
+        <p class="text-slate-100 text-base sm:text-lg font-bold mb-8">
+          모든 미션을 해결하고 탈출했습니다!
+        </p>
+
+        <div class="grid grid-cols-3 gap-3 mb-8">
+          <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 mb-1">클리어 시간</div>
+            <div id="victory-time" class="text-lg sm:text-xl font-black text-sky-300 font-mono">00:00</div>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 mb-1">남은 기회</div>
+            <div id="victory-chances" class="text-lg sm:text-xl font-black text-amber-300">15회</div>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 mb-1">힌트 사용</div>
+            <div id="victory-hints" class="text-lg sm:text-xl font-black text-rose-300">0회</div>
+          </div>
+        </div>
+
+        <button id="restart-victory-btn" type="button" class="w-full sm:w-auto px-9 py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-base shadow-lg shadow-amber-500/25 hover:brightness-110 transition cursor-pointer">
+          처음부터 다시 하기
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 모든 페이지 오른쪽 하단 제작자 표기 -->
+  <div class="pointer-events-none fixed bottom-2.5 right-3.5 z-40 text-[10px] sm:text-xs font-medium tracking-wider text-slate-400/60 select-none">
+    by J.Y.CHOI
+  </div>
+
+  <script>
+    // =============================================
+    // 1. Web Audio API Synthesized Sound Effects
+    // =============================================
+    let audioCtx = null;
+    let isMuted = false;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', gainVal = 0.08, delay = 0) {
+      if (isMuted) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(gainVal, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + duration);
+    }
+
+    function playClick() { playTone(520, 0.06, 'triangle', 0.07); }
+    function playHint() {
+      playTone(587.33, 0.14, 'sine', 0.08, 0);
+      playTone(880, 0.22, 'sine', 0.08, 0.1);
+    }
+    function playWrong() {
+      playTone(190, 0.18, 'sawtooth', 0.07, 0);
+      playTone(150, 0.25, 'sawtooth', 0.07, 0.12);
+    }
+
+    // 열쇠로 철문을 열고 탈출하는 사운드 (철컥- 자물쇠 해제 + 삐걱이는 무거운 철문)
+    function playCorrect() {
+      if (isMuted) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      // 1) 열쇠 삽입 & 회전 딸깍 소리
+      playTone(1450, 0.04, 'square', 0.06, 0.0);
+      playTone(1900, 0.05, 'triangle', 0.07, 0.08);
+      playTone(1100, 0.07, 'square', 0.08, 0.18);
+
+      // 2) 철문 자물쇠(볼트) 풀리는 묵직한 소리
+      playTone(220, 0.12, 'sawtooth', 0.09, 0.24);
+      playTone(110, 0.18, 'triangle', 0.11, 0.28);
+
+      // 3) 철문 삐걱이며 열리는 소리 (필터드 노이즈 + 하강 스윕)
+      const bufferSize = ctx.sampleRate * 0.9;
+      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(520, now + 0.35);
+      filter.frequency.exponentialRampToValueAtTime(240, now + 1.2);
+      filter.Q.setValueAtTime(8, now + 0.35);
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, now + 0.35);
+      nGain.gain.linearRampToValueAtTime(0.08, now + 0.45);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(now + 0.35);
+      noise.stop(now + 1.25);
+
+      // 4) 문이 열리며 쿵 닫히는 잔향
+      playTone(65, 0.45, 'sine', 0.12, 1.05);
+    }
+
+    // 최종 탈출 후 해방감을 주는 밝고 웅장한 메이저 화음 아르페지오 사운드
+    function playVictory() {
+      if (isMuted) return;
+      // C Major 9th 위로 펼쳐지는 밝은 아르페지오 + 패드 화음
+      const arpeggio = [261.63, 329.63, 392.00, 493.88, 523.25, 659.25, 783.99, 1046.50];
+      arpeggio.forEach((freq, i) => {
+        playTone(freq, 0.75, 'triangle', 0.08, i * 0.09);
+      });
+      // 따뜻하고 넓게 퍼지는 최종 화음
+      [261.63, 329.63, 392.00, 523.25, 659.25].forEach((freq) => {
+        playTone(freq, 2.2, 'sine', 0.06, 0.72);
+      });
+    }
+
+    function playGameOver() {
+      [330, 293.66, 261.63, 220].forEach((f, i) => {
+        playTone(f, 0.28, 'sawtooth', 0.06, i * 0.18);
+      });
+    }
+
+    // =============================================
+    // 2. Stage Data (Exact 7 Stages in Korean)
+    // =============================================
+    const stages = [
+      {
+        title: "1교시: 시간의 암호",
+        prompt: "Q. 물음표에 들어갈 알파벳은?",
+        answers: ["Y"],
+        hint1: "일상에서 시간을 셀 때 사용하는 단위들을 떠올려 보세요.",
+        hint2: "Second(초), Minute(분), Hour(시), Day(일), Week(주), Month(월)의 첫 글자입니다.",
+        explanation: "Second, Minute, Hour, Day, Week, Month 다음은 Year(년)의 첫 글자 Y입니다.",
+        renderVisual: () => `
+          <div class="bg-[#1b3161] rounded-2xl px-4 sm:px-8 py-6 sm:py-8 shadow-inner border border-blue-400/20 flex flex-wrap items-center justify-center gap-3 sm:gap-6">
+            ${['S', 'M', 'H', 'D', 'W', 'M'].map(l => `
+              <span class="text-white text-4xl sm:text-6xl font-black tracking-tight select-none">${l}</span>
+            `).join('')}
+            <span class="inline-flex items-center justify-center w-12 h-14 sm:w-16 sm:h-20 bg-white rounded-xl text-pink-500 text-4xl sm:text-6xl font-black shadow-md">?</span>
+          </div>
+        `
+      },
+      {
+        title: "2교시: 엇갈린 시간",
+        prompt: "[어제가 내일이었으면 좋겠다. 그럼 오늘이 금요일일 텐데...]\n그렇다면 오늘은 무슨 요일일까요?",
+        answers: ["일요일", "일", "SUNDAY"],
+        hint1: "문장의 '내일'과 '어제'의 위치에 집중해 보세요.",
+        hint2: "'내일'이 '어제'가 되는 날을 금요일이라고 가정하고, 실제 오늘에서 며칠 차이가 나는지 계산해 보세요.",
+        explanation: "오늘이 일요일이면 어제는 토요일입니다. 토요일이 내일이 된다면 오늘은 금요일이 됩니다.",
+        renderVisual: null
+      },
+      {
+        title: "3교시: 곡예사의 유서",
+        prompt: "잘나가는 외줄타기 곡예사가 죽으며 남긴 유서에는, '손자든 손녀든 첫째에게 자신의 전재산을 물려주라'고 써있었다.\n얼마 뒤, 남자와 여자가 찾아와 자신이 첫째라고 주장을 했다.\n* 남자 : 제가 그 분의 첫째 손자가 맞아요!\n* 여자 : 거짓말 하지 말아요. 우리 할아버지라고요. 제가 그 분의 첫째 손녀예요!\n결과, 유산은 남자가 갖게 됐다. 그 이유와 관련 있는 단어는?",
+        answers: ["할아버지"],
+        hint1: "유서에는 곡예사의 성별이 적혀 있지 않습니다.",
+        hint2: "남자는 '그 분'이라고 불렀지만, 여자는 특정 호칭을 사용했습니다. 그 단어를 찾아 입력하세요.",
+        explanation: "유서에서 곡예사의 성별은 언급되지 않았습니다. 여자는 '우리 할아버지'라고 불렀지만, 실제로 곡예사는 여성이었기 때문에 잘못된 호칭을 쓴 여자가 아닌 남자가 유산을 갖게 된 것입니다. (지문 속 관련 단어: 할아버지)",
+        renderVisual: null
+      },
+      {
+        title: "4교시: 뒤섞인 문",
+        prompt: "Q. 다음 알파벳을 재조합해 한 단어를 만들어라 (단, 알파벳은 모두 사용해야 한다)",
+        answers: ["ONE WORD", "ONEWORD"],
+        hint1: "띄어쓰기를 무시하고 알파벳 7개를 완전히 섞어 보세요.",
+        hint2: "재조합하면 영어 단어 2개(또는 한 문구)가 완성됩니다. 'ONE ...'으로 시작해 보세요.",
+        explanation: "NEW DOOR의 알파벳을 모두 재조합하면 ONE WORD('한 단어')가 됩니다.",
+        renderVisual: () => `
+          <div class="bg-white rounded-2xl border-4 border-slate-700 px-6 py-8 sm:py-10 text-center shadow-lg">
+            <span class="text-slate-900 text-4xl sm:text-6xl font-black tracking-[0.12em] select-all">NEW DOOR</span>
+          </div>
+        `
+      },
+      {
+        title: "5교시: 거꾸로 보는 수식",
+        prompt: "보기와 같은 규칙을 적용 시키면 문제의 결과 값은 무엇이 될까?",
+        answers: ["9717"],
+        hint1: "평범한 덧셈이 아닙니다. 화면이나 숫자의 방향을 바꿔 보세요.",
+        hint2: "스마트폰이나 숫자를 180도 거꾸로 뒤집어서 덧셈을 해 보세요.",
+        explanation: "180도 뒤집으면 1091 + 1866 = 2957이 됩니다. 따라서 문제도 뒤집으면 8916 + 0801 = 9717입니다.",
+        renderVisual: () => `
+          <div class="bg-slate-100 rounded-2xl p-6 sm:p-8 border border-slate-300 text-left space-y-5 shadow-inner">
+            <div class="text-xl sm:text-3xl font-black text-[#172554]">
+              <span class="mr-2">보기&gt;</span><span class="font-mono tracking-wider">9981+1601=2957</span>
+            </div>
+            <div>
+              <div class="text-lg sm:text-xl font-black text-rose-600 mb-1">문제&gt;</div>
+              <div class="text-3xl sm:text-5xl font-black text-rose-600 font-mono tracking-wider text-center">
+                1080+9168=?
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "6교시: 숨겨진 연산",
+        prompt: "다음 규칙을 보고 물음표에 들어갈 숫자를 입력하세요.",
+        answers: ["410"],
+        hint1: "두 숫자를 더하기만 해서는 앞자리가 나오지 않습니다.",
+        hint2: "앞자리는 두 수의 차(A-B), 뒷자리는 두 수의 합(A+B)을 나란히 붙인 것입니다.",
+        explanation: "7 - 3 = 4, 7 + 3 = 10이므로 두 결과를 붙이면 410입니다.",
+        renderVisual: () => `
+          <div class="bg-slate-100 rounded-2xl p-6 sm:p-8 border border-slate-300 shadow-inner grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
+            <div class="text-[#172554] text-2xl sm:text-3xl font-black font-mono space-y-2 text-center sm:text-left">
+              <div>5+3=28</div>
+              <div>9+1=810</div>
+              <div>8+6=214</div>
+              <div>5+4=19</div>
+            </div>
+            <div class="text-center border-t sm:border-t-0 sm:border-l border-slate-300 pt-4 sm:pt-0 sm:pl-6">
+              <div class="text-slate-700 font-bold text-sm sm:text-base mb-1">THEN</div>
+              <div class="text-rose-600 text-4xl sm:text-5xl font-black font-mono">7+3=?</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "7교시: 마지막 화장실 비밀번호",
+        prompt: "Q. 숨바꼭질을 하던 장원이가 화장실이 급해 건물로 뛰어 들어갔더니 다음과 같은 그림과 함께 비밀번호가 걸려 있었다. 물음표에 들어갈 것은?",
+        answers: ["9"],
+        hint1: "선분이 아니라 도형의 모양과 개수에 집중해 보세요.",
+        hint2: "각 그림 안에 숨어 있는 정사각형의 총 개수(크기별 정사각형 포함)를 세어 보세요.",
+        explanation: "각 그림 아래의 숫자는 크기별 정사각형을 모두 합한 정사각형의 총 개수입니다. 문제 그림 속 정사각형의 총 개수는 9개입니다.",
+        renderVisual: () => `
+          <div class="bg-slate-100 rounded-2xl p-5 sm:p-7 border border-slate-300 shadow-inner">
+            <div class="grid grid-cols-3 gap-4 sm:gap-6 max-w-md mx-auto">
+              <!-- Tile 4 -->
+              <div class="flex flex-col items-center">
+                <svg viewBox="0 0 100 100" class="w-full max-w-[110px] aspect-square bg-[#f9cfa2] border-2 border-slate-800">
+                  <line x1="33" y1="0" x2="33" y2="66" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="66" y1="0" x2="66" y2="100" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="33" y1="33" x2="66" y2="33" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="33" y1="66" x2="100" y2="66" stroke="#1e293b" stroke-width="2"/>
+                </svg>
+                <span class="mt-2 text-2xl sm:text-3xl font-black text-slate-900">4</span>
+              </div>
+              <!-- Tile 2 -->
+              <div class="flex flex-col items-center">
+                <svg viewBox="0 0 100 100" class="w-full max-w-[110px] aspect-square bg-[#f9cfa2] border-2 border-slate-800">
+                  <line x1="0" y1="33" x2="100" y2="33" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="0" y1="66" x2="66" y2="66" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="33" y1="33" x2="33" y2="66" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="66" y1="0" x2="66" y2="100" stroke="#1e293b" stroke-width="2"/>
+                </svg>
+                <span class="mt-2 text-2xl sm:text-3xl font-black text-slate-900">2</span>
+              </div>
+              <!-- Tile ? -->
+              <div class="flex flex-col items-center">
+                <svg viewBox="0 0 100 100" class="w-full max-w-[110px] aspect-square bg-[#f9cfa2] border-2 border-slate-800">
+                  <line x1="0" y1="33" x2="66" y2="33" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="0" y1="66" x2="100" y2="66" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="33" y1="0" x2="33" y2="66" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="66" y1="0" x2="66" y2="100" stroke="#1e293b" stroke-width="2"/>
+                </svg>
+                <span class="mt-2 text-2xl sm:text-3xl font-black text-rose-600">?</span>
+              </div>
+              <!-- Tile 6 -->
+              <div class="flex flex-col items-center">
+                <svg viewBox="0 0 100 100" class="w-full max-w-[110px] aspect-square bg-[#f9cfa2] border-2 border-slate-800">
+                  <line x1="33" y1="33" x2="100" y2="33" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="0" y1="66" x2="66" y2="66" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="33" y1="33" x2="33" y2="100" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="66" y1="0" x2="66" y2="66" stroke="#1e293b" stroke-width="2"/>
+                </svg>
+                <span class="mt-2 text-2xl sm:text-3xl font-black text-slate-900">6</span>
+              </div>
+              <!-- Tile 5 -->
+              <div class="flex flex-col items-center">
+                <svg viewBox="0 0 100 100" class="w-full max-w-[110px] aspect-square bg-[#f9cfa2] border-2 border-slate-800">
+                  <line x1="33" y1="0" x2="33" y2="100" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="66" y1="0" x2="66" y2="100" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="33" y1="33" x2="100" y2="33" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="0" y1="66" x2="33" y2="66" stroke="#1e293b" stroke-width="2"/>
+                </svg>
+                <span class="mt-2 text-2xl sm:text-3xl font-black text-slate-900">5</span>
+              </div>
+              <!-- Tile 3 -->
+              <div class="flex flex-col items-center">
+                <svg viewBox="0 0 100 100" class="w-full max-w-[110px] aspect-square bg-[#f9cfa2] border-2 border-slate-800">
+                  <line x1="33" y1="0" x2="33" y2="66" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="66" y1="0" x2="66" y2="66" stroke="#1e293b" stroke-width="2"/>
+                  <line x1="0" y1="66" x2="100" y2="66" stroke="#1e293b" stroke-width="2"/>
+                </svg>
+                <span class="mt-2 text-2xl sm:text-3xl font-black text-slate-900">3</span>
+              </div>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    // =============================================
+    // 3. Game State & DOM References
+    // =============================================
+    const HINT1_COOLDOWN_SEC = 180; // 3분
+    const HINT2_COOLDOWN_SEC = 120; // 1단계 사용 후 2분
+
+    let currentStage = 0;
+    let chances = 15;
+    let elapsedSeconds = 0;
+    let timerInterval = null;
+    let hintStageMap = {}; // { [stageIndex]: 0 | 1 | 2 }
+    let stageOpenTime = 0;
+    let hint1UnlockTime = null;
+    let totalHintsUsed = 0;
+    let pendingHintLevel = 0;
+
+    const hud = document.getElementById('hud');
+    const hudStageText = document.getElementById('hud-stage-text');
+    const hudProgressBar = document.getElementById('hud-progress-bar');
+    const hudTimer = document.getElementById('hud-timer');
+    const hudChances = document.getElementById('hud-chances');
+    const hudChancesBadge = document.getElementById('hud-chances-badge');
+
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+    const victoryScreen = document.getElementById('victory-screen');
+
+    const stageBadge = document.getElementById('stage-badge');
+    const stageTitle = document.getElementById('stage-title');
+    const stagePrompt = document.getElementById('stage-prompt');
+    const stageVisual = document.getElementById('stage-visual');
+
+    const hintBox = document.getElementById('hint-box');
+    const hint1Card = document.getElementById('hint-1-card');
+    const hint1Text = document.getElementById('hint-1-text');
+    const hint2Card = document.getElementById('hint-2-card');
+    const hint2Text = document.getElementById('hint-2-text');
+    const hintConfirmBox = document.getElementById('hint-confirm-box');
+    const hintConfirmMsg = document.getElementById('hint-confirm-msg');
+    const hintConfirmYes = document.getElementById('hint-confirm-yes');
+    const hintConfirmNo = document.getElementById('hint-confirm-no');
+    const hint1Btn = document.getElementById('hint-1-btn');
+    const hint1BtnLabel = document.getElementById('hint-1-btn-label');
+    const hint2Btn = document.getElementById('hint-2-btn');
+    const hint2BtnLabel = document.getElementById('hint-2-btn-label');
+
+    const answerArea = document.getElementById('answer-area');
+    const inputWrapper = document.getElementById('input-wrapper');
+    const answerInput = document.getElementById('answer-input');
+    const submitBtn = document.getElementById('submit-btn');
+    const feedbackMsg = document.getElementById('feedback-msg');
+
+    const clearCard = document.getElementById('clear-card');
+    const clearSectorLabel = document.getElementById('clear-sector-label');
+    const clearExplanation = document.getElementById('clear-explanation');
+    const nextStageBtn = document.getElementById('next-stage-btn');
+
+    const vignetteOverlay = document.getElementById('vignette-overlay');
+
+    // =============================================
+    // 4. Utility Functions
+    // =============================================
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateHUD() {
+      hudStageText.textContent = `${currentStage + 1} / ${stages.length}`;
+      hudProgressBar.style.width = `${((currentStage + 1) / stages.length) * 100}%`;
+      hudChances.textContent = chances;
+      hudTimer.textContent = formatTime(elapsedSeconds);
+
+      if (chances <= 3) {
+        hudChancesBadge.classList.remove('border-amber-500/40', 'text-amber-300');
+        hudChancesBadge.classList.add('border-rose-500', 'text-rose-300', 'bg-rose-950/60');
+      } else {
+        hudChancesBadge.classList.add('border-amber-500/40', 'text-amber-300');
+        hudChancesBadge.classList.remove('border-rose-500', 'text-rose-300', 'bg-rose-950/60');
+      }
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        elapsedSeconds++;
+        hudTimer.textContent = formatTime(elapsedSeconds);
+        if (!gameScreen.classList.contains('hidden')) {
+          updateHintUI();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function triggerVignetteFlash() {
+      vignetteOverlay.classList.remove('animate-vignette-flash');
+      void vignetteOverlay.offsetWidth;
+      vignetteOverlay.classList.add('animate-vignette-flash');
+    }
+
+    function normalizeAnswer(str) {
+      return str.trim().replace(/\s+/g, ' ').toUpperCase();
+    }
+
+    function showFeedback(text, isError = true) {
+      feedbackMsg.textContent = text;
+      feedbackMsg.classList.remove('hidden', 'text-rose-400', 'text-amber-300');
+      feedbackMsg.classList.add(isError ? 'text-rose-400' : 'text-amber-300');
+    }
+
+    function shakeInput() {
+      inputWrapper.classList.remove('animate-shake');
+      void inputWrapper.offsetWidth; // trigger reflow
+      inputWrapper.classList.add('animate-shake');
+    }
+
+    // =============================================
+    // 5. Core Game Flow
+    // =============================================
+    function updateHintUI() {
+      const stage = stages[currentStage];
+      const level = hintStageMap[currentStage] || 0;
+      const nowSec = elapsedSeconds;
+
+      if (level === 0) {
+        hintBox.classList.add('hidden');
+        hint1Card.classList.add('hidden');
+        hint2Card.classList.add('hidden');
+
+        hint1Btn.classList.remove('hidden');
+        hint2Btn.classList.add('hidden');
+
+        const elapsedSinceStage = nowSec - stageOpenTime;
+        const remain1 = Math.max(0, HINT1_COOLDOWN_SEC - elapsedSinceStage);
+
+        if (remain1 > 0) {
+          hint1Btn.disabled = true;
+          hint1Btn.classList.add('opacity-50', 'cursor-not-allowed');
+          hint1BtnLabel.textContent = `1단계 힌트 대기 (${formatTime(remain1)})`;
+        } else if (chances < 2) {
+          hint1Btn.disabled = true;
+          hint1Btn.classList.add('opacity-50', 'cursor-not-allowed');
+          hint1BtnLabel.textContent = '기회 부족 (1단계 불가)';
+        } else {
+          hint1Btn.disabled = false;
+          hint1Btn.classList.remove('opacity-50', 'cursor-not-allowed');
+          hint1BtnLabel.textContent = '1단계 힌트 보기 (-2회)';
+        }
+      } else if (level === 1) {
+        hintBox.classList.remove('hidden');
+        hint1Card.classList.remove('hidden');
+        hint1Text.textContent = stage.hint1;
+        hint2Card.classList.add('hidden');
+
+        hint1Btn.disabled = true;
+        hint1Btn.classList.add('opacity-50', 'cursor-not-allowed');
+        hint1BtnLabel.textContent = '1단계 힌트 완료';
+
+        hint2Btn.classList.remove('hidden');
+        const elapsedSinceHint1 = hint1UnlockTime !== null ? (nowSec - hint1UnlockTime) : 0;
+        const remain2 = Math.max(0, HINT2_COOLDOWN_SEC - elapsedSinceHint1);
+
+        if (remain2 > 0) {
+          hint2Btn.disabled = true;
+          hint2Btn.classList.add('opacity-50', 'cursor-not-allowed');
+          hint2BtnLabel.textContent = `2단계 힌트 대기 (${formatTime(remain2)})`;
+        } else if (chances < 2) {
+          hint2Btn.disabled = true;
+          hint2Btn.classList.add('opacity-50', 'cursor-not-allowed');
+          hint2BtnLabel.textContent = '기회 부족 (2단계 불가)';
+        } else {
+          hint2Btn.disabled = false;
+          hint2Btn.classList.remove('opacity-50', 'cursor-not-allowed');
+          hint2BtnLabel.textContent = '2단계 힌트 보기 (-2회)';
+        }
+      } else {
+        hintBox.classList.remove('hidden');
+        hint1Card.classList.remove('hidden');
+        hint1Text.textContent = stage.hint1;
+        hint2Card.classList.remove('hidden');
+        hint2Text.textContent = stage.hint2;
+
+        hint1Btn.disabled = true;
+        hint1Btn.classList.add('opacity-50', 'cursor-not-allowed');
+        hint1BtnLabel.textContent = '1단계 힌트 완료';
+
+        hint2Btn.classList.remove('hidden');
+        hint2Btn.disabled = true;
+        hint2Btn.classList.add('opacity-50', 'cursor-not-allowed');
+        hint2BtnLabel.textContent = '2단계 힌트 완료';
+      }
+    }
+
+    function startGame() {
+      getAudioCtx();
+      playClick();
+      currentStage = 0;
+      chances = 15;
+      elapsedSeconds = 0;
+      hintStageMap = {};
+      stageOpenTime = 0;
+      hint1UnlockTime = null;
+      totalHintsUsed = 0;
+      pendingHintLevel = 0;
+
+      startScreen.classList.add('hidden');
+      gameoverScreen.classList.add('hidden');
+      victoryScreen.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+      hud.classList.remove('hidden');
+
+      renderStage();
+      startTimer();
+    }
+
+    function renderStage() {
+      const stage = stages[currentStage];
+      stageOpenTime = elapsedSeconds;
+      hint1UnlockTime = null;
+
+      stageBadge.textContent = `STAGE ${currentStage + 1}`;
+      stageTitle.textContent = stage.title;
+      stagePrompt.textContent = stage.prompt;
+
+      if (stage.renderVisual) {
+        stageVisual.innerHTML = stage.renderVisual();
+        stageVisual.classList.remove('hidden');
+      } else {
+        stageVisual.innerHTML = '';
+        stageVisual.classList.add('hidden');
+      }
+
+      // Reset inputs & UI states
+      answerInput.value = '';
+      feedbackMsg.classList.add('hidden');
+      hintConfirmBox.classList.add('hidden');
+      answerArea.classList.remove('hidden');
+      clearCard.classList.add('hidden');
+
+      updateHintUI();
+      updateHUD();
+      setTimeout(() => answerInput.focus(), 100);
+    }
+
+    function checkGameOver() {
+      if (chances <= 0) {
+        chances = 0;
+        updateHUD();
+        stopTimer();
+        playGameOver();
+        gameScreen.classList.add('hidden');
+        gameoverScreen.classList.remove('hidden');
+        return true;
+      }
+      return false;
+    }
+
+    function submitAnswer() {
+      const userVal = normalizeAnswer(answerInput.value);
+      if (!userVal) {
+        showFeedback('정답을 입력해 주세요!', false);
+        shakeInput();
+        return;
+      }
+
+      const stage = stages[currentStage];
+      const accepted = stage.answers.map(normalizeAnswer);
+
+      if (accepted.includes(userVal)) {
+        playCorrect();
+        triggerVignetteFlash();
+        answerArea.classList.add('hidden');
+        hintConfirmBox.classList.add('hidden');
+        clearSectorLabel.textContent = `SECTOR 0${currentStage + 1} UNLOCKED`;
+        clearExplanation.textContent = stage.explanation;
+        nextStageBtn.textContent = currentStage === stages.length - 1 ? '최종 탈출 결과 확인' : '다음 구역으로 진입';
+        clearCard.classList.remove('hidden');
+      } else {
+        chances--;
+        playWrong();
+        shakeInput();
+        updateHUD();
+        if (!checkGameOver()) {
+          showFeedback(`틀렸습니다! 정답 작성 기회가 1회 차감되었습니다. (남은 기회: ${chances}회)`, true);
+          updateHintUI();
+        }
+      }
+    }
+
+    function requestHint(level) {
+      const currentLevel = hintStageMap[currentStage] || 0;
+      if (level !== currentLevel + 1 || chances < 2) return;
+      if (level === 1 && (elapsedSeconds - stageOpenTime) < HINT1_COOLDOWN_SEC) return;
+      if (level === 2 && (hint1UnlockTime === null || (elapsedSeconds - hint1UnlockTime) < HINT2_COOLDOWN_SEC)) return;
+
+      playClick();
+      pendingHintLevel = level;
+      if (chances === 2) {
+        hintConfirmMsg.textContent = `남은 기회가 2회뿐입니다! 지금 ${level}단계 힌트를 사용하면 기회가 0회가 되어 즉시 게임 오버될 수 있습니다. 정말 확인하시겠습니까?`;
+      } else {
+        hintConfirmMsg.textContent = `${level}단계 힌트를 확인하면 정답 작성 기회가 2회 차감됩니다. 계속할까요?`;
+      }
+      hintConfirmBox.classList.remove('hidden');
+    }
+
+    function confirmHint() {
+      const currentLevel = hintStageMap[currentStage] || 0;
+      if (pendingHintLevel !== currentLevel + 1 || chances < 2) return;
+      chances -= 2;
+      hintStageMap[currentStage] = pendingHintLevel;
+      if (pendingHintLevel === 1) {
+        hint1UnlockTime = elapsedSeconds;
+      }
+      totalHintsUsed++;
+      pendingHintLevel = 0;
+      hintConfirmBox.classList.add('hidden');
+      updateHUD();
+
+      if (checkGameOver()) return;
+
+      playHint();
+      updateHintUI();
+    }
+
+    function nextStage() {
+      playClick();
+      if (currentStage === stages.length - 1) {
+        stopTimer();
+        playVictory();
+        triggerVignetteFlash();
+        gameScreen.classList.add('hidden');
+        victoryScreen.classList.remove('hidden');
+        document.getElementById('victory-time').textContent = formatTime(elapsedSeconds);
+        document.getElementById('victory-chances').textContent = `${chances}회`;
+        document.getElementById('victory-hints').textContent = `${totalHintsUsed}회`;
+      } else {
+        currentStage++;
+        renderStage();
+      }
+    }
+
+    // =============================================
+    // 6. Event Listeners
+    // =============================================
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('restart-gameover-btn').addEventListener('click', startGame);
+    document.getElementById('restart-victory-btn').addEventListener('click', startGame);
+
+    submitBtn.addEventListener('click', submitAnswer);
+    answerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        submitAnswer();
+      }
+    });
+
+    hint1Btn.addEventListener('click', () => requestHint(1));
+    hint2Btn.addEventListener('click', () => requestHint(2));
+    hintConfirmYes.addEventListener('click', confirmHint);
+    hintConfirmNo.addEventListener('click', () => {
+      playClick();
+      pendingHintLevel = 0;
+      hintConfirmBox.classList.add('hidden');
+    });
+
+    nextStageBtn.addEventListener('click', nextStage);
+
+    document.getElementById('sound-toggle').addEventListener('click', () => {
+      isMuted = !isMuted;
+      document.getElementById('sound-on-icon').classList.toggle('hidden', isMuted);
+      document.getElementById('sound-off-icon').classList.toggle('hidden', !isMuted);
+      if (!isMuted) {
+        getAudioCtx();
+        playClick();
+      }
+    });
+
+    // =============================================
+    // 7. QR Code Share Modal (No Login Required)
+    // =============================================
+    const qrModal = document.getElementById('qr-modal');
+    const openQrBtn = document.getElementById('open-qr-btn');
+    const closeQrBtn = document.getElementById('close-qr-btn');
+    const qrContainer = document.getElementById('qr-container');
+    const qrUrlInput = document.getElementById('qr-url-input');
+    const copyQrUrlBtn = document.getElementById('copy-qr-url-btn');
+    const qrCopyMsg = document.getElementById('qr-copy-msg');
+    const qrWarningMsg = document.getElementById('qr-warning-msg');
+
+    function isShareableUrl(url) {
+      return /^https?:\/\/(?!localhost|127\.0\.0\.1)/i.test((url || '').trim());
+    }
+
+    function updateQrImage(url) {
+      const target = (url || '').trim() || window.location.href;
+      qrContainer.innerHTML = '';
+
+      if (isShareableUrl(target)) {
+        qrWarningMsg.classList.add('hidden');
+      } else {
+        qrWarningMsg.classList.remove('hidden');
+      }
+
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrContainer, {
+          text: target,
+          width: 224,
+          height: 224,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      } else {
+        const img = document.createElement('img');
+        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=224x224&data=${encodeURIComponent(target)}`;
+        img.alt = '방탈출 게임 참여 QR코드';
+        img.className = 'w-48 h-48 sm:w-56 sm:h-56 object-contain';
+        qrContainer.appendChild(img);
+      }
+    }
+
+    openQrBtn.addEventListener('click', () => {
+      playClick();
+      const currentHref = window.location.href;
+      qrUrlInput.value = isShareableUrl(currentHref) ? currentHref : '';
+      updateQrImage(qrUrlInput.value);
+      qrCopyMsg.classList.add('hidden');
+      qrModal.classList.remove('hidden');
+    });
+
+    closeQrBtn.addEventListener('click', () => {
+      playClick();
+      qrModal.classList.add('hidden');
+    });
+
+    qrModal.addEventListener('click', (e) => {
+      if (e.target === qrModal) {
+        qrModal.classList.add('hidden');
+      }
+    });
+
+    qrUrlInput.addEventListener('input', () => {
+      updateQrImage(qrUrlInput.value);
+    });
+
+    copyQrUrlBtn.addEventListener('click', () => {
+      qrUrlInput.select();
+      document.execCommand('copy');
+      qrCopyMsg.classList.remove('hidden');
+      setTimeout(() => qrCopyMsg.classList.add('hidden'), 2000);
+    });
+  </script>
+</body>
+</html>
